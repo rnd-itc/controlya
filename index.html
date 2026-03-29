@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>ما بيدي؟</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;}
+body{font-family:'Cairo','Segoe UI',sans-serif;background:#0d1117;color:#fff;user-select:none;-webkit-user-select:none;}
+#app{position:fixed;inset:0;}
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;animation:fadeUp 0.38s ease both;z-index:1;}
+.screen-inner{min-height:100%;display:flex;flex-direction:column;padding:20px 16px 90px;}
+.nav-bar{position:fixed;bottom:0;left:0;right:0;z-index:100;display:flex;gap:8px;justify-content:center;align-items:center;padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(to top,rgba(8,9,26,0.92) 70%,transparent);pointer-events:none;}
+.nav-bar > *{pointer-events:auto;}
+input[type=range]{-webkit-appearance:none;width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,0.15);outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid #0d1117;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes breathe{0%,100%{transform:scale(0.8);opacity:0.55}50%{transform:scale(1.25);opacity:1}}
+@keyframes popIn{0%{transform:scale(0) rotate(-8deg);opacity:0}65%{transform:scale(1.1) rotate(2deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes glow{0%,100%{box-shadow:0 0 18px rgba(0,212,170,0.25)}50%{box-shadow:0 0 38px rgba(0,212,170,0.55)}}
+</style>
+</head>
+<body>
+<div id="bg-canvas"></div>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+(function(){
+  var cvs=document.createElement('canvas');cvs.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;';
+  document.getElementById('bg-canvas').appendChild(cvs);
+  var ctx=cvs.getContext('2d'),W,H;
+  function resize(){W=cvs.width=window.innerWidth;H=cvs.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  var BLOBS=[{x:.15,y:.12,r:.28,c:'#7c3aed',ox:.15,oy:.12},{x:.85,y:.18,r:.22,c:'#0ea5e9',ox:.85,oy:.18},{x:.5,y:.55,r:.32,c:'#10b981',ox:.5,oy:.55},{x:.2,y:.82,r:.20,c:'#f59e0b',ox:.2,oy:.82},{x:.78,y:.75,r:.24,c:'#ec4899',ox:.78,oy:.75}];
+  var PARTS=[];for(var i=0;i<28;i++){PARTS.push({x:Math.random()*800,y:Math.random()*800,vy:-.18-Math.random()*.28,vx:(Math.random()-.5)*.18,size:7+Math.random()*14,alpha:.08+Math.random()*.18,rot:Math.random()*6.28,vrot:(Math.random()-.5)*.008,char:['✦','★','◆','●','▲','✿','❋'][i%7],color:['#00D4AA','#7c3aed','#ec4899','#f59e0b','#0ea5e9'][i%5]});}
+  var t=0;
+  function frame(){t+=.005;ctx.clearRect(0,0,W,H);var g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#08091a');g.addColorStop(.5,'#0d1117');g.addColorStop(1,'#0a0e1f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  BLOBS.forEach(function(b,i){b.x=b.ox+Math.sin(t*1.1+i*1.3)*.12;b.y=b.oy+Math.cos(t*.9+i*.8)*.09;var grd=ctx.createRadialGradient(b.x*W,b.y*H,0,b.x*W,b.y*H,b.r*Math.min(W,H));grd.addColorStop(0,b.c+'38');grd.addColorStop(.5,b.c+'14');grd.addColorStop(1,'transparent');ctx.beginPath();ctx.arc(b.x*W,b.y*H,b.r*Math.min(W,H),0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();});
+  ctx.strokeStyle='rgba(255,255,255,0.025)';ctx.lineWidth=1;var step=44;for(var gx=0;gx<W;gx+=step){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}for(var gy=0;gy<H;gy+=step){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+  PARTS.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.rot+=p.vrot;if(p.y<-20){p.y=H+20;p.x=Math.random()*W;}if(p.x<-20) p.x=W+20;if(p.x>W+20) p.x=-20;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=p.alpha*(.7+.3*Math.sin(t*2+p.x));ctx.fillStyle=p.color;ctx.font='bold '+p.size+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.char,0,0);ctx.restore();});
+  requestAnimationFrame(frame);}frame();
+})();
+</script>
+<script>
+var h=React.createElement;
+
+var WHAT_IS=[
+  {emoji:'🎛️',color:'#00D4AA',title:'ما هي السيطرة؟',body:'السيطرة هي قدرتنا على التأثير في ما يحدث. هناك أشياء يمكن تغييرها — وأخرى لا. ولا نحتاج للسيطرة على كل شيء لنشعر بالتوازن.',tip:'القوة الحقيقية هي معرفة الفرق.'},
+  {emoji:'🌀',color:'#FF6B6B',title:'كيف يشعر غياب السيطرة؟',body:'الجسم يستجيب فوراً: القلب يتسارع، العضلات تتوتر، يصعب التفكير بوضوح. هذا ليس ضعفاً — هذا جهاز حمايتك يؤدي عمله.',tip:'تحديد الشعور هو الخطوة الأولى.'},
+  {emoji:'⚖️',color:'#F4A853',title:'كم من غياب السيطرة يمكن تحمّله؟',body:'القليل من غياب السيطرة — محتمل. الكثير — قد يكون مرهقاً. المفتاح: إيجاد ما بيدنا والتركيز هناك.',tip:'مرساة صغيرة فيما بيدنا تصنع فرقاً كبيراً.'},
+];
+
+var FEELINGS_IN=[{e:'😌',t:'هادئ/ة'},{e:'💪',t:'قوي/ة'},{e:'🎯',t:'مركّز/ة'},{e:'🧘',t:'مرتاح/ة'},{e:'✨',t:'آمن/ة'},{e:'💡',t:'واضح/ة'}];
+var FEELINGS_OUT=[{e:'😰',t:'قلق/ة'},{e:'😤',t:'غاضب/ة'},{e:'😵',t:'مرتبك/ة'},{e:'🌀',t:'دوّار/ة'},{e:'😶',t:'متجمّد/ة'},{e:'💔',t:'عاجز/ة'}];
+
+var SORT_ITEMS=[
+  {id:'i1',text:'كيف أتنفس',correct:'in',emoji:'🫁',explain:'تنفسك دائماً بيدك — حتى في أشد لحظات الطوارئ.'},
+  {id:'i2',text:'طلب المساعدة',correct:'in',emoji:'🙋',explain:'التوجه للمساعدة خيار دائماً في يدك.'},
+  {id:'i3',text:'ماذا أقول لنفسي',correct:'in',emoji:'💬',explain:'يمكن اختيار أي الأفكار الداخلية تستمع إليها.'},
+  {id:'i4',text:'النهوض والتحرك',correct:'in',emoji:'🚶',explain:'الحركة الجسدية مرساة قوية دائماً متاحة.'},
+  {id:'n1',text:'متى ينتهي الطارئ',correct:'out',emoji:'⏰',explain:'توقيت الأحداث الخارجية ليس بيدنا — استجابتنا نعم.'},
+  {id:'n2',text:'الإنذارات',correct:'out',emoji:'🚨',explain:'الإنذارات ليست بسيطرتنا. لكن ما نفعله حينها — نعم.'},
+  {id:'n3',text:'ما يفكر فيه الآخرون',correct:'out',emoji:'🤔',explain:'أفكار الآخرين هي لهم. ليست بسيطرتنا.'},
+  {id:'n4',text:'ما سيحدث غداً',correct:'out',emoji:'🔮',explain:'المستقبل ليس بسيطرتنا. لكن "الآن" لدينا — نعم.'},
+];
+
+var COPING=[
+  {id:'breath',emoji:'🫁',title:'التنفس',color:'#00D4AA',short:'حين كل شيء مضطرب — تنفسك دائماً ملكك.',long:'شهيق ببطء عبر الأنف 4 ثوانٍ → توقف 4 ثوانٍ → زفير ببطء 6 ثوانٍ. كرّر 3 مرات. تابع الدائرة وهي تتمدد وتتفرّغ.',hasBreath:true},
+  {id:'ground',emoji:'🌍',title:'التأريض في الحاضر',color:'#7BC67E',short:'5 أرى، 4 أسمع، 3 أشعر — نعود للحاضر.',long:'حين نشعر بغياب السيطرة يساعد العودة للحظة الآن. جد 5 أشياء تراها، 4 تسمعها، 3 تشعر بها في جسدك.',has543:true},
+  {id:'focus',emoji:'🎯',title:'ما بيدي؟',color:'#F4A853',short:'ما فعل صغير واحد يمكنني فعله الآن؟',long:'حين يبدو كل شيء ساحقاً — اسأل نفسك: ما شيء صغير واحد بيدي أفعله الآن؟ لا غداً. لا بعد ساعة. الآن.'},
+  {id:'wave',emoji:'🌊',title:'إتاحة الموجة تمر',color:'#9B8EFF',short:'غياب السيطرة كموجة — لا يمكن إيقافها.',long:'"هذا صعب، أشعر به، وسيمر." هذا ليس استسلاماً — بل حكمة. الموجة ترتفع ثم تهبط. دائماً.'},
+  {id:'talk',emoji:'💙',title:'التحدث مع أحد',color:'#FF87AB',short:'المشاركة مع شخص واحد. لا للحل — لعدم الوحدة.',long:'الأبحاث تُظهر أن التحدث مع شخص موثوق يخفض التوتر الجسدي خلال دقائق. من هذا الشخص في حياتك؟'},
+];
+
+var METER=[
+  {v:0,label:'هادئ/ة',color:'#00D4AA',emoji:'😌',desc:'أشعر بالاستقرار. الجسم هادئ، الأفكار تتدفق.',tip:'حافظ/ي على الروتين — الروتين مرساة في عدم اليقين.'},
+  {v:1,label:'ضغط خفيف',color:'#7BC67E',emoji:'🙂',desc:'ضغط قليل لكنني أعمل. ربما القلب أسرع بعض الشيء.',tip:'لاحظت أنك تلاحظ — هذا جيد. نَفَس عميق واحد الآن.'},
+  {v:2,label:'ضغط متوسط',color:'#F4A853',emoji:'😐',desc:'بعض الصعوبة. الجسم يشعر بها — كتفان ثقيلة، بطن مشدودة.',tip:'توقف/ي. 3 أنفاس. اسأل/ي: شيء واحد بيدي الآن؟'},
+  {v:3,label:'ضغط شديد',color:'#FF8C69',emoji:'😟',desc:'صعب جداً. يصعب التفكير بوضوح. الجسم يعمل بشكل آلي.',tip:'اتكئ/ي على الكرسي. أشعر/ي بثقل جسدك. أنت/ِ هنا. أنت/ِ بأمان.'},
+  {v:4,label:'مرهق/ة',color:'#FF6B6B',emoji:'😰',desc:'لا أستطيع. كل شيء أكثر من اللازم. يصعب التنفس والتفكير.',tip:'تحدث/ي مع شخص الآن. مسموح — وممكن — طلب المساعدة. هذه حكمة ليست ضعفاً.'},
+];
+
+var S={screen:0,whatCard:0,feelTab:'in',felt:[],sortIdx:0,sortAns:{},sortDone:false,sortFeedback:null,copingCard:null,meter:2};
+function render(){ReactDOM.render(h(App,null),document.getElementById('app'));}
+function set(patch){Object.assign(S,patch);render();}
+
+function NavDots(){
+  var labels=['🏠','💡','💓','🔄','🛠','🌡'];
+  return h('div',{className:'nav-bar'},[0,1,2,3,4,5].map(function(s){var active=S.screen===s;return h('div',{key:s,style:{width:active?34:10,height:10,borderRadius:5,background:active?'#00D4AA':'rgba(255,255,255,0.22)',transition:'all 0.3s',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'},onClick:function(){set({screen:s});}},active&&h('span',{style:{fontSize:9,color:'#0d1117',fontWeight:800,lineHeight:1}},labels[s]));})
+  );
+}
+
+function SplashScreen(){
+  return h('div',{className:'screen'},h('div',{className:'screen-inner',style:{alignItems:'center',justifyContent:'center',textAlign:'center',paddingTop:40}},
+    h('div',{style:{fontSize:88,animation:'float 3s ease-in-out infinite',marginBottom:14}},'🎯'),
+    h('h1',{style:{fontSize:44,fontWeight:800,lineHeight:1.2,marginBottom:10,background:'linear-gradient(135deg,#00D4AA 30%,#7BC67E)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}},'ما بيدي؟'),
+    h('p',{style:{fontSize:22,fontWeight:600,color:'rgba(255,255,255,0.6)',marginBottom:14}},'دوائر السيطرة في الضغط والطوارئ'),
+    h('p',{style:{fontSize:18,lineHeight:1.8,color:'rgba(255,255,255,0.42)',maxWidth:320,marginBottom:28}},'بعض الأشياء بسيطرتنا — وبعضها لا. ',h('span',{style:{color:'#00D4AA',fontWeight:800}},'معرفة الفرق قوة.')),
+    h('div',{style:{display:'flex',flexWrap:'wrap',gap:8,justifyContent:'center',marginBottom:30}},
+      [['💡','ما هي السيطرة'],['💓','كيف تشعر'],['🔄','فرز الدوائر'],['🛠','أدوات'],['🌡','مقياس التحمل']].map(function(c){return h('span',{key:c[0],style:{background:'rgba(255,255,255,0.07)',borderRadius:16,padding:'8px 14px',fontSize:16,fontWeight:600,border:'1px solid rgba(255,255,255,0.1)'}},c[0]+' '+c[1]);})
+    ),
+    h('button',{style:{padding:'20px 56px',borderRadius:24,border:'none',background:'linear-gradient(135deg,#00D4AA,#00A880)',color:'#0d1117',fontFamily:'inherit',fontSize:26,fontWeight:800,cursor:'pointer',boxShadow:'0 8px 34px rgba(0,212,170,0.35)',animation:'pulse 2.5s ease-in-out infinite, glow 2.5s ease-in-out infinite'},onClick:function(){set({screen:1});}},'▶ هيا نبدأ'),
+    h('p',{style:{fontSize:14,color:'rgba(255,255,255,0.22)',marginTop:18}},'الائتلاف الإسرائيلي للصدمات')
+  ));
+}
+
+function WhatIsScreen(){
+  var c=WHAT_IS[S.whatCard];
+  return h('div',{className:'screen'},h('div',{className:'screen-inner'},
+    h('h2',{style:{fontSize:30,fontWeight:800,textAlign:'center',marginBottom:12}},'💡 ما هي السيطرة؟'),
+    h('div',{style:{display:'flex',gap:10,justifyContent:'center',marginBottom:18}},WHAT_IS.map(function(_,i){return h('div',{key:i,style:{width:i===S.whatCard?32:10,height:10,borderRadius:5,background:i===S.whatCard?c.color:'rgba(255,255,255,0.15)',transition:'all 0.3s',cursor:'pointer'},onClick:function(){set({whatCard:i});}});})),
+    h('div',{key:'wc'+S.whatCard,style:{background:'rgba(255,255,255,0.04)',border:'2px solid '+c.color+'50',borderRadius:26,padding:'30px 24px',display:'flex',flexDirection:'column',alignItems:'center',textAlign:'center',marginBottom:16,animation:'popIn 0.4s ease both'}},
+      h('div',{style:{fontSize:74,marginBottom:16,animation:'float 3s ease-in-out infinite'}},c.emoji),
+      h('h3',{style:{fontSize:30,fontWeight:800,color:c.color,marginBottom:14}},c.title),
+      h('p',{style:{fontSize:21,lineHeight:1.75,color:'rgba(255,255,255,0.85)',marginBottom:18}},c.body),
+      h('div',{style:{background:c.color+'18',border:'1px solid '+c.color+'44',borderRadius:16,padding:'14px 18px',width:'100%'}},h('p',{style:{fontSize:18,fontWeight:700,color:c.color,lineHeight:1.5}},'💡 '+c.tip))
+    ),
+    h('div',{style:{display:'flex',gap:10}},
+      S.whatCard>0&&h('button',{style:{padding:'16px 20px',borderRadius:18,border:'none',background:'rgba(255,255,255,0.08)',color:'rgba(255,255,255,0.7)',fontFamily:'inherit',fontSize:19,fontWeight:700,cursor:'pointer',flex:1},onClick:function(){set({whatCard:S.whatCard-1});}},'→ السابق'),
+      h('button',{style:{padding:'16px 20px',borderRadius:18,border:'none',background:c.color,color:'#0d1117',fontFamily:'inherit',fontSize:21,fontWeight:800,cursor:'pointer',flex:2},onClick:function(){if(S.whatCard<WHAT_IS.length-1) set({whatCard:S.whatCard+1});else set({screen:2});}},S.whatCard<WHAT_IS.length-1?'← التالي':'← تابعوا')
+    )
+  ));
+}
+
+function FeelingsScreen(){
+  var isIn=S.feelTab==='in';var feelings=isIn?FEELINGS_IN:FEELINGS_OUT;
+  var aIn='#00D4AA',aOut='#FF6B6B';var accent=isIn?aIn:aOut;
+  return h('div',{className:'screen'},h('div',{className:'screen-inner'},
+    h('h2',{style:{fontSize:28,fontWeight:800,textAlign:'center',marginBottom:6}},'💓 كيف يشعر؟'),
+    h('p',{style:{fontSize:18,color:'rgba(255,255,255,0.48)',textAlign:'center',marginBottom:14}},'اضغطوا على مشاعر مألوفة لكم'),
+    h('div',{style:{display:'flex',background:'rgba(255,255,255,0.06)',borderRadius:18,padding:4,marginBottom:18,gap:4}},
+      h('button',{style:{flex:1,padding:'13px 8px',borderRadius:14,border:'2px solid '+(isIn?aIn+'88':'transparent'),background:isIn?aIn+'1a':'none',color:isIn?aIn:'rgba(255,255,255,0.45)',fontFamily:'inherit',fontSize:18,fontWeight:800,cursor:'pointer',transition:'all 0.2s'},onClick:function(){set({feelTab:'in'});}},'✅ حين أكون بالسيطرة'),
+      h('button',{style:{flex:1,padding:'13px 8px',borderRadius:14,border:'2px solid '+(isIn?'transparent':aOut+'88'),background:isIn?'none':aOut+'1a',color:isIn?'rgba(255,255,255,0.45)':aOut,fontFamily:'inherit',fontSize:18,fontWeight:800,cursor:'pointer',transition:'all 0.2s'},onClick:function(){set({feelTab:'out'});}},'❌ حين لا أكون')
+    ),
+    h('div',{key:'fg'+S.feelTab,style:{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10,marginBottom:14}},
+      feelings.map(function(f,i){var sel=S.felt.indexOf(f.t)!==-1;return h('div',{key:f.t,style:{background:sel?accent+'22':'rgba(255,255,255,0.05)',border:'2px solid '+(sel?accent:'rgba(255,255,255,0.08)'),borderRadius:18,padding:'16px 8px',display:'flex',flexDirection:'column',alignItems:'center',cursor:'pointer',transition:'all 0.2s',transform:sel?'scale(1.06)':'scale(1)',animation:'fadeUp 0.3s ease '+(i*0.06)+'s both'},onClick:function(){var arr=S.felt.slice();var idx=arr.indexOf(f.t);if(idx===-1) arr.push(f.t);else arr.splice(idx,1);set({felt:arr});}},h('span',{style:{fontSize:38,marginBottom:6}},f.e),h('span',{style:{fontSize:17,fontWeight:700,color:sel?accent:'rgba(255,255,255,0.8)'}},f.t));})
+    ),
+    h('div',{style:{background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.08)',borderRadius:18,padding:'14px 16px',marginBottom:16,fontSize:18,lineHeight:1.65,color:'rgba(255,255,255,0.62)'}},isIn?'🟢 السيطرة تتيح للجسم والعقل العمل بفاعلية. هناك وضوح، هدوء، وقدرة على التصرف.':'🔴 غياب السيطرة يفعّل جهاز البقاء. هذا طبيعي — جسدك يحميك.'),
+    h('button',{style:{padding:'18px',borderRadius:20,border:'none',background:'#00D4AA',color:'#0d1117',fontFamily:'inherit',fontSize:22,fontWeight:800,cursor:'pointer',width:'100%'},onClick:function(){set({screen:3});}},'← هيا نفرّز 🔄')
+  ));
+}
+
+function SortingScreen(){
+  if(S.sortFeedback){var fb=S.sortFeedback;return h('div',{className:'screen'},h('div',{className:'screen-inner',style:{alignItems:'center',justifyContent:'center',textAlign:'center',paddingTop:60}},h('div',{style:{fontSize:88,marginBottom:18,animation:'popIn 0.4s ease both'}},fb.correct?'✅':'💡'),h('p',{style:{fontSize:26,fontWeight:800,marginBottom:14,color:fb.correct?'#00D4AA':'#F4A853',animation:'fadeUp 0.3s 0.1s ease both'}},fb.correct?'بالضبط! 🎉':'مثير للاهتمام — فكرة:'),h('p',{style:{fontSize:20,lineHeight:1.75,color:'rgba(255,255,255,0.75)',maxWidth:320,animation:'fadeUp 0.3s 0.2s ease both'}},fb.text)));}
+  if(S.sortDone) return SortResult();
+  var idx=S.sortIdx;if(idx>=SORT_ITEMS.length){setTimeout(function(){set({sortDone:true});},0);return null;}
+  var item=SORT_ITEMS[idx];var pct=Math.round((idx/SORT_ITEMS.length)*100);
+  return h('div',{className:'screen'},h('div',{className:'screen-inner'},
+    h('h2',{style:{fontSize:28,fontWeight:800,textAlign:'center',marginBottom:10}},'🔄 دوائر السيطرة'),
+    h('div',{style:{height:8,borderRadius:6,background:'rgba(255,255,255,0.1)',overflow:'hidden',marginBottom:4}},h('div',{style:{height:'100%',width:pct+'%',borderRadius:6,background:'linear-gradient(90deg,#00D4AA,#7BC67E)',transition:'width 0.4s'}})),
+    h('p',{style:{fontSize:16,color:'rgba(255,255,255,0.35)',textAlign:'center',marginBottom:16}},(idx+1)+' من '+SORT_ITEMS.length),
+    h('div',{key:'sc'+item.id,style:{background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:26,padding:'40px 22px',display:'flex',flexDirection:'column',alignItems:'center',textAlign:'center',marginBottom:16,animation:'popIn 0.38s ease both'}},
+      h('div',{style:{fontSize:68,marginBottom:16,animation:'float 3s ease-in-out infinite'}},item.emoji),
+      h('p',{style:{fontSize:28,fontWeight:800,lineHeight:1.4,color:'rgba(255,255,255,0.92)'}},item.text),
+      h('p',{style:{fontSize:18,color:'rgba(255,255,255,0.32)',marginTop:10}},'هل هذا بسيطرتي أم لا؟')
+    ),
+    h('div',{style:{display:'flex',gap:12}},
+      h('button',{style:{flex:1,padding:'20px 12px',borderRadius:22,border:'2px solid #00D4AA55',background:'rgba(0,212,170,0.1)',color:'#00D4AA',fontFamily:'inherit',fontSize:23,fontWeight:800,cursor:'pointer'},onClick:function(){doSort(item,'in');}},'✅ بيدي'),
+      h('button',{style:{flex:1,padding:'20px 12px',borderRadius:22,border:'2px solid #FF6B6B55',background:'rgba(255,107,107,0.1)',color:'#FF6B6B',fontFamily:'inherit',fontSize:23,fontWeight:800,cursor:'pointer'},onClick:function(){doSort(item,'out');}},'❌ ليس بيدي')
+    )
+  ));
+}
+
+function doSort(item,answer){var correct=answer===item.correct;var newAns=Object.assign({},S.sortAns);newAns[item.id]=answer;set({sortAns:newAns,sortFeedback:{correct:correct,text:item.explain}});setTimeout(function(){var ni=S.sortIdx+1;if(ni>=SORT_ITEMS.length) set({sortFeedback:null,sortDone:true});else set({sortFeedback:null,sortIdx:ni});},1700);}
+
+function CirclesViz(){
+  var inItems=SORT_ITEMS.filter(function(i){return i.correct==='in';});
+  var outItems=SORT_ITEMS.filter(function(i){return i.correct==='out';});
+  var cx=130,cy=130,rIn=68,rOut=118;
+  return h('div',{style:{position:'relative',width:260,height:260,margin:'0 auto 16px',flexShrink:0}},
+    h('div',{style:{position:'absolute',left:(cx-rOut)+'px',top:(cy-rOut)+'px',width:rOut*2,height:rOut*2,borderRadius:'50%',border:'2px dashed rgba(255,107,107,0.45)',background:'rgba(255,107,107,0.03)'}}),
+    h('div',{style:{position:'absolute',left:(cx-rIn)+'px',top:(cy-rIn)+'px',width:rIn*2,height:rIn*2,borderRadius:'50%',border:'2.5px solid rgba(0,212,170,0.7)',background:'rgba(0,212,170,0.07)',display:'flex',alignItems:'center',justifyContent:'center'}},h('span',{style:{fontSize:13,fontWeight:800,color:'#00D4AA',textAlign:'center'}},'بيدي')),
+    h('div',{style:{position:'absolute',left:(cx-40)+'px',top:(cy+rOut+3)+'px',fontSize:12,fontWeight:800,color:'rgba(255,107,107,0.7)',whiteSpace:'nowrap'}},'ليس بيدي'),
+    inItems.map(function(item,i){var a=(i/inItems.length)*Math.PI*2-Math.PI/2;var r=rIn-20;var x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;return h('div',{key:item.id,style:{position:'absolute',left:(x-15)+'px',top:(y-15)+'px',width:30,height:30,borderRadius:'50%',background:'rgba(0,212,170,0.22)',border:'1.5px solid #00D4AA',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,animation:'popIn 0.3s ease '+(i*0.08)+'s both'}},item.emoji);}),
+    outItems.map(function(item,i){var a=(i/outItems.length)*Math.PI*2-Math.PI/4;var r=(rIn+rOut)/2;var x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;return h('div',{key:item.id,style:{position:'absolute',left:(x-15)+'px',top:(y-15)+'px',width:30,height:30,borderRadius:'50%',background:'rgba(255,107,107,0.18)',border:'1.5px solid #FF6B6B',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,animation:'popIn 0.3s ease '+(i*0.08)+'s both'}},item.emoji);})
+  );
+}
+
+function SortResult(){
+  var inItems=SORT_ITEMS.filter(function(i){return i.correct==='in';});
+  var outItems=SORT_ITEMS.filter(function(i){return i.correct==='out';});
+  var correct=SORT_ITEMS.filter(function(i){return S.sortAns[i.id]===i.correct;}).length;
+  return h('div',{className:'screen'},h('div',{className:'screen-inner'},
+    h('h2',{style:{fontSize:28,fontWeight:800,textAlign:'center',marginBottom:4}},'🎯 دوائرك'),
+    h('p',{style:{fontSize:18,color:'rgba(255,255,255,0.5)',textAlign:'center',marginBottom:14}},'أجبت صح على '+correct+' من '+SORT_ITEMS.length),
+    h(CirclesViz,null),
+    h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:14}},
+      h('div',{style:{background:'rgba(0,212,170,0.07)',border:'1px solid #00D4AA33',borderRadius:18,padding:'14px 12px'}},h('p',{style:{fontSize:17,fontWeight:800,color:'#00D4AA',marginBottom:10,textAlign:'center'}},'✅ بيدي'),inItems.map(function(item){return h('div',{key:item.id,style:{display:'flex',alignItems:'center',gap:6,padding:'5px 0',fontSize:16,color:'rgba(255,255,255,0.78)'}},item.emoji,' ',item.text);})),
+      h('div',{style:{background:'rgba(255,107,107,0.07)',border:'1px solid #FF6B6B33',borderRadius:18,padding:'14px 12px'}},h('p',{style:{fontSize:17,fontWeight:800,color:'#FF6B6B',marginBottom:10,textAlign:'center'}},'❌ ليس بيدي'),outItems.map(function(item){return h('div',{key:item.id,style:{display:'flex',alignItems:'center',gap:6,padding:'5px 0',fontSize:16,color:'rgba(255,255,255,0.78)'}},item.emoji,' ',item.text);}))
+    ),
+    h('div',{style:{background:'rgba(244,168,83,0.08)',border:'1px solid #F4A85333',borderRadius:18,padding:'16px',marginBottom:16,fontSize:18,lineHeight:1.65,color:'rgba(255,255,255,0.78)'}},'💡 حين نشعر بغياب السيطرة — ',h('strong',{style:{color:'#F4A853'}},'القوة في ما هو بيدنا.'),' اتجهوا هناك أولاً.'),
+    h('div',{style:{display:'flex',gap:10}},
+      h('button',{style:{flex:1,padding:'16px',borderRadius:18,border:'none',background:'rgba(255,255,255,0.08)',color:'rgba(255,255,255,0.7)',fontFamily:'inherit',fontSize:18,fontWeight:700,cursor:'pointer'},onClick:function(){set({sortIdx:0,sortAns:{},sortDone:false,sortFeedback:null});}},'🔄 مجدداً'),
+      h('button',{style:{flex:2,padding:'16px',borderRadius:18,border:'none',background:'#00D4AA',color:'#0d1117',fontFamily:'inherit',fontSize:20,fontWeight:800,cursor:'pointer'},onClick:function(){set({screen:4});}},'← أدوات التعامل')
+    )
+  ));
+}
+
+function BreathExercise(){return h('div',{style:{textAlign:'center',padding:'12px 0'}},h('div',{style:{width:140,height:140,borderRadius:'50%',margin:'0 auto 16px',background:'radial-gradient(circle,rgba(0,212,170,0.38),rgba(0,212,170,0.06))',border:'3px solid #00D4AA',animation:'breathe 10s ease-in-out infinite',display:'flex',alignItems:'center',justifyContent:'center',fontSize:44}},'🫁'),h('p',{style:{fontSize:20,color:'#00D4AA',fontWeight:800,marginBottom:4}},'شهيق → توقف → زفير'),h('p',{style:{fontSize:16,color:'rgba(255,255,255,0.5)'}},'4 ثوانٍ لكل خطوة — تابع الدائرة'));}
+
+function GroundExercise(){return h('div',{style:{padding:'6px 0',width:'100%'}},[{n:5,l:'أشياء تراها',e:'👁'},{n:4,l:'أشياء تسمعها',e:'👂'},{n:3,l:'أشياء تشعر بها',e:'✋'},{n:2,l:'أشياء تشمّها',e:'👃'},{n:1,l:'شيء تتذوقه',e:'👅'}].map(function(s){return h('div',{key:s.n,style:{display:'flex',alignItems:'center',gap:12,padding:'10px 0',borderBottom:'1px solid rgba(255,255,255,0.06)'}},h('span',{style:{width:36,height:36,borderRadius:'50%',background:'rgba(123,198,126,0.2)',border:'1.5px solid #7BC67E',display:'flex',alignItems:'center',justifyContent:'center',fontSize:17,fontWeight:800,color:'#7BC67E',flexShrink:0}},s.n),h('span',{style:{fontSize:24,flexShrink:0}},s.e),h('span',{style:{fontSize:18,color:'rgba(255,255,255,0.82)',flex:1}},s.l));}));}
+
+function CopingScreen(){
+  var open=S.copingCard;
+  if(open){var c=COPING.find(function(x){return x.id===open;});return h('div',{className:'screen'},h('div',{className:'screen-inner'},h('button',{style:{background:'none',border:'none',color:'rgba(255,255,255,0.5)',fontFamily:'inherit',fontSize:20,cursor:'pointer',textAlign:'right',marginBottom:12,display:'flex',alignItems:'center',gap:6,padding:0},onClick:function(){set({copingCard:null});}},'→ رجوع'),h('div',{style:{background:'rgba(255,255,255,0.04)',border:'2px solid '+c.color+'44',borderRadius:26,padding:'26px 22px',display:'flex',flexDirection:'column',alignItems:'center',marginBottom:14}},h('div',{style:{fontSize:58,marginBottom:12,animation:'float 3s ease-in-out infinite'}},c.emoji),h('h3',{style:{fontSize:30,fontWeight:800,color:c.color,marginBottom:14,textAlign:'center'}},c.title),h('p',{style:{fontSize:20,lineHeight:1.8,color:'rgba(255,255,255,0.85)',textAlign:'center',marginBottom:18}},c.long),c.hasBreath&&h(BreathExercise,null),c.has543&&h(GroundExercise,null)),h('button',{style:{padding:'18px',borderRadius:20,border:'none',background:c.color,color:'#0d1117',fontFamily:'inherit',fontSize:22,fontWeight:800,cursor:'pointer',width:'100%'},onClick:function(){set({copingCard:null});}},'← فهمت!')));}
+  return h('div',{className:'screen'},h('div',{className:'screen-inner'},
+    h('h2',{style:{fontSize:27,fontWeight:800,textAlign:'center',marginBottom:4}},'🛠 ماذا نفعل بما ليس بيدي؟'),
+    h('p',{style:{fontSize:18,color:'rgba(255,255,255,0.48)',textAlign:'center',marginBottom:14}},'اضغطوا على كل أداة للتفاصيل + التمرين'),
+    h('div',{style:{display:'flex',flexDirection:'column',gap:10,marginBottom:10}},
+      COPING.map(function(c,i){return h('div',{key:c.id,style:{background:'rgba(255,255,255,0.04)',border:'2px solid '+c.color+'2a',borderRadius:22,padding:'18px 18px',cursor:'pointer',display:'flex',alignItems:'center',gap:14,animation:'fadeUp 0.3s ease '+(i*0.08)+'s both'},onClick:function(){set({copingCard:c.id});}},h('span',{style:{fontSize:40,flexShrink:0}},c.emoji),h('div',{style:{flex:1}},h('p',{style:{fontSize:23,fontWeight:800,color:c.color,marginBottom:3}},c.title),h('p',{style:{fontSize:16,color:'rgba(255,255,255,0.58)',lineHeight:1.45}},c.short)),h('span',{style:{fontSize:24,color:'rgba(255,255,255,0.18)'}},'←'));})
+    ),
+    h('button',{style:{padding:'18px',borderRadius:20,border:'none',background:'#00D4AA',color:'#0d1117',fontFamily:'inherit',fontSize:22,fontWeight:800,cursor:'pointer',width:'100%'},onClick:function(){set({screen:5});}},'← مقياس التحمل 🌡')
+  ));
+}
+
+function MeterScreen(){
+  var lv=METER[S.meter];
+  return h('div',{className:'screen'},h('div',{className:'screen-inner'},
+    h('h2',{style:{fontSize:28,fontWeight:800,textAlign:'center',marginBottom:4}},'🌡 كم يمكنني التحمّل؟'),
+    h('p',{style:{fontSize:18,color:'rgba(255,255,255,0.48)',textAlign:'center',marginBottom:16}},'اسحبوا لمعرفة مستواكم الآن'),
+    h('div',{key:'lv'+S.meter,style:{background:'rgba(255,255,255,0.04)',border:'2px solid '+lv.color+'44',borderRadius:26,padding:'26px 22px',marginBottom:16,display:'flex',flexDirection:'column',alignItems:'center',textAlign:'center',animation:'popIn 0.32s ease both'}},
+      h('div',{style:{fontSize:76,marginBottom:12,animation:'float 3s ease-in-out infinite'}},lv.emoji),
+      h('h3',{style:{fontSize:34,fontWeight:800,color:lv.color,marginBottom:12}},lv.label),
+      h('p',{style:{fontSize:20,lineHeight:1.75,color:'rgba(255,255,255,0.85)',marginBottom:16}},lv.desc),
+      h('div',{style:{background:lv.color+'1a',border:'1.5px solid '+lv.color+'44',borderRadius:16,padding:'14px 18px',width:'100%'}},h('p',{style:{fontSize:18,fontWeight:700,color:lv.color,lineHeight:1.6}},'💡 '+lv.tip))
+    ),
+    h('div',{style:{display:'flex',height:14,borderRadius:8,overflow:'hidden',marginBottom:12}},METER.map(function(z){return h('div',{key:z.v,style:{flex:1,background:z.color,opacity:S.meter===z.v?1:0.28,transition:'opacity 0.3s'}});})),
+    h('input',{type:'range',min:0,max:4,step:1,value:S.meter,style:{width:'100%',marginBottom:8,accentColor:lv.color},onChange:function(e){set({meter:parseInt(e.target.value)});}}),
+    h('div',{style:{display:'flex',justifyContent:'space-between',marginBottom:18}},METER.map(function(z){return h('span',{key:z.v,style:{fontSize:12,fontWeight:S.meter===z.v?800:400,color:S.meter===z.v?z.color:'rgba(255,255,255,0.28)',transition:'all 0.2s',textAlign:'center'}},z.label);})),
+    h('div',{style:{display:'flex',gap:10}},
+      h('button',{style:{flex:1,padding:'15px',borderRadius:18,border:'none',background:'rgba(255,255,255,0.08)',color:'rgba(255,255,255,0.68)',fontFamily:'inherit',fontSize:18,fontWeight:700,cursor:'pointer'},onClick:function(){set({screen:0});}},'🏠 من البداية'),
+      h('button',{style:{flex:2,padding:'15px',borderRadius:18,border:'none',background:lv.color,color:'#0d1117',fontFamily:'inherit',fontSize:20,fontWeight:800,cursor:'pointer'},onClick:function(){set({screen:4});}},'🛠 للأدوات')
+    )
+  ));
+}
+
+function App(){var screens=[SplashScreen,WhatIsScreen,FeelingsScreen,SortingScreen,CopingScreen,MeterScreen];var Screen=screens[S.screen]||SplashScreen;return h('div',{style:{position:'fixed',inset:0}},h(Screen,null),h(NavDots,null));}
+render();
+</script>
+</body>
+</html>
